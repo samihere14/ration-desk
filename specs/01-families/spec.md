@@ -31,13 +31,19 @@ R10: If anything is invalid or a rule fails, save nothing and show a clear error
 R1-a: Given an empty or whitespace-only name "" or "   ", when registering a family, then it is refused with an error and nothing is saved.
 R2-a: Given a valid CNIC "42101-1234567-1" and valid details, when registering a family, then it succeeds.
 R2-b: Given a CNIC without dashes "4210112345671" or wrong digit count "4210-1234567-1", when registering, then it is refused and nothing is saved.
+R2-c: Given a CNIC with wrong group lengths "42101-123456-1" or letters, when registering, then it is refused and nothing is saved.
 R3-a: Given a 10-digit phone "0300123456", when registering, then it is refused and nothing is saved.
 R3-b: Given an 11-digit phone not starting with 03 "02131234567", when registering, then it is refused and nothing is saved.
-R4-a: Given an unknown area "Gulshan", when registering, then it is refused and nothing is saved.
+R3-c: Given a 12-digit phone "030012345678", when registering, then it is refused and nothing is saved.
+R3-d: Given an 11-digit phone not starting with 03 "02131234567", when registering, then it is refused and nothing is saved.
+R4-a: Given an unknown area "Gulshan", when registering, then it is refused and 
+nothing is saved.
+R4-b: Given an unsupported area "Gulshan", when registering, then it is refused and nothing is saved.
 R5-a: Given members is 0 (just below lower limit), when registering, then it is refused and nothing is saved.
 R5-b: Given members is 1 (at lower limit) and 2 (just above lower limit), when registering with valid details, then both succeed.
 R5-c: Given members is 19 (just below upper limit) and 20 (at upper limit), when registering with valid details, then both succeed.
 R5-d: Given members is 21 (just above upper limit) or 2.5 (not a whole number), when registering, then it is refused and nothing is saved.
+R5-e: Given non-whole family members 4.5, when registering, then it is refused and nothing is saved.
 R6-a: Given income is -1 (just below minimum) or 15000.50 (not a whole number), when registering, then it is refused and nothing is saved.
 R6-b: Given income is 0 (at minimum) with 4 members, when registering, then it succeeds and status is eligible.
 R7-a: Given CNIC "42101-1111111-1" is already registered, when registering another family with "42101-1111111-1", then it is refused and the existing family stays unchanged.
@@ -65,10 +71,10 @@ Issuing ration packages or managing stock.
 | Question | Client's answer |
 |---|---|
 | Can a family's monthly income be Rs 0, or must it be at least Rs 1? | Yes, 0 is allowed and counts as eligible. Negative numbers are refused.|
-| If income divided by members is not a whole number (for example Rs 24,001 / 3 = Rs 8,000.33), do we compare the exact amount or round it? | Compare the exact unrounded value; anything strictly above 8,000 goes to review.|
-| For a **review** family ("a supervisor must check; no ration yet"), how does a supervisor later mark them as **eligible** or **not eligible** if editing families is not included in this version? | No, editing families is not included in this version; review families stay blocked from ration.|
-| Should leading/trailing spaces in text inputs (like name or CNIC) be trimmed automatically, or rejected as invalid? | Trim spaces on the head of family name, but reject spaces in CNIC or phone.|
-| Are there any length or character restrictions for the head of family's name (for example, minimum length or disallowing digits)? | Any non-empty name after trimming is valid.|
+| If income divided by members is not a whole number (for example Rs 24,001 / 3 = Rs 8,000.33), do we compare the exact amount or round it? ||
+| For a **review** family ("a supervisor must check; no ration yet"), how does a supervisor later mark them as **eligible** or **not eligible** if editing families is not included in this version? ||
+| Should leading/trailing spaces in text inputs (like name or CNIC) be trimmed automatically, or rejected as invalid? ||
+| Are there any length or character restrictions for the head of family's name (for example, minimum length or disallowing digits)? ||
 
 ## 8. Change log
 v1 (2026-12-14): first version
