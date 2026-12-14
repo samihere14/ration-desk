@@ -108,6 +108,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       const error = validateFamilyInput(input);
       if (error) return { ok: false, error };
 
+      if (families.some((f) => f.cnic === input.cnic)) {
+        return { ok: false, error: "A family with this CNIC is already registered" };
+      }
+
       const status = calculateStatus(input.income, input.members);
       families.push({ ...input, status });
       return { ok: true, status };
