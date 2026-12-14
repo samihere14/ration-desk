@@ -1,82 +1,74 @@
 # Spec: Families
 
 - Feature: 01 Families
-- Status: Draft
+- Status: Checked
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 
 ## 1. Goal
-Volunteers at the Karachi welfare desk currently use a paper register and WhatsApp, which allows the same family to register and collect ration more than once. This feature lets volunteers register families with validated details, check their eligibility based on income per person, and display them safely without exposing full CNIC numbers.
+Let volunteers register needy families at the welfare desk and immediately see whether each family is eligible, needs supervisor review, or is not eligible for monthly ration.
 
 ## 2. User stories
-As a volunteer, I want to register a family with their head's name, CNIC, phone, area, member count, and monthly income, so that we have an accurate record of families seeking ration.
-As a volunteer, I want the system to calculate whether a family is eligible, needs supervisor review, or is not eligible, so that ration is given fairly according to the desk's rules.
-As a volunteer, I want CNIC numbers masked on screen, so that families' personal identification numbers stay private.
+As a volunteer, I want to enter a family's details and income, so that the system checks their information and assigns the right eligibility status.
+As a volunteer, I want to view the list of registered families with masked CNICs, so that I can verify records while keeping personal IDs private.
 
 ## 3. Rules
-R1: Every family must have the name of the head of the family.
-R2: The CNIC must follow the format `XXXXX-XXXXXXX-X` (5 digits, a dash, 7 digits, a dash, 1 digit), for example `42101-1234567-1`.
-R3: The phone number must be exactly 11 digits and start with `03`, for example `03001234567`.
-R4: The area must be one of the 5 supported Karachi areas: `Naya Nazimabad`, `Orangi`, `Korangi`, `Lyari`, or `Malir`.
-R5: The number of family members must be a whole number from 1 to 20 (inclusive).
-R6: The monthly income of the whole family must be a whole number of rupees.
-R7: A CNIC cannot be registered more than once.
-R8: Eligibility is decided by monthly income per person (monthly income divided by family members):
-Up to Rs 8,000 per person: **eligible**
-More than Rs 8,000 and up to Rs 12,000 per person: **review** (a supervisor must check; no ration yet)
-More than Rs 12,000 per person: **not eligible**
-R9: Never show the full CNIC on screen; always mask the middle 7 digits like `42101-*******-1`.
-R10: If any input or rule fails, save nothing and show a clear error message.
+R1: Head of family name is required and must not be empty.
+R2: CNIC must follow the exact format 00000-0000000-0 (5 digits, dash, 7 digits, dash, 1 digit).
+R3: Phone number must be 11 digits and start with 03 (for example 03001234567).
+R4: Area must be one of the 5 approved Karachi areas: Naya Nazimabad, Orangi, Korangi, Lyari, or Malir.
+R5: Family members must be a whole number from 1 to 20.
+R6: Monthly income of the whole family must be a whole number of rupees (0 or more).
+R7: Duplicate CNICs are not allowed; the same CNIC cannot be registered twice.
+R8: Eligibility is decided by monthly income per person (total monthly income divided by number of members):
+Up to Rs 8,000 per person: eligible
+More than Rs 8,000 and up to Rs 12,000 per person: review (a supervisor must check; no ration yet)
+More than Rs 12,000 per person: not eligible
+R9: Never show the full CNIC on screen. Mask the middle 7 digits like 42101-*******-1.
+R10: If anything is invalid or a rule fails, save nothing and show a clear error message.
 
 ## 4. Acceptance criteria
-R1-a: Given valid details with head name "Tariq Mahmood", when the volunteer registers the family, then the family is saved.
-R1-b: Given an empty head name `""` (or spaces only `"   "`), when the volunteer registers the family, then it is refused with a clear message.
-R2-a: Given CNIC `42101-1234567-1` (5 digits, dash, 7 digits, dash, 1 digit), when the volunteer registers the family, then it is accepted.
-R2-b: Given CNIC `4210-1234567-1` (4 digits in the first group, just below 5), when the volunteer registers the family, then it is refused with a clear message.
-R2-c: Given CNIC `421012-1234567-1` (6 digits in the first group, just above 5) or `42101-123456-1` (6 digits in the middle group) or `42101-12345678-1` (8 digits in the middle group) or `4210112345671` (missing dashes), when the volunteer registers the family, then it is refused with a clear message.
-R3-a: Given phone `03001234567` (11 digits starting with `03`), when the volunteer registers the family, then it is accepted.
-R3-b: Given phone `0300123456` (10 digits, just below 11), when the volunteer registers the family, then it is refused with a clear message.
-R3-c: Given phone `030012345678` (12 digits, just above 11), when the volunteer registers the family, then it is refused with a clear message.
-R3-d: Given phone `02001234567` (11 digits not starting with `03`), when the volunteer registers the family, then it is refused with a clear message.
-R4-a: Given area `Orangi` (one of the 5 allowed areas), when the volunteer registers the family, then it is accepted.
-R4-b: Given area `Gulshan` (not in the 5 allowed areas), when the volunteer registers the family, then it is refused with a clear message.
-R5-a: Given family members `1` (at the lower limit), when the volunteer registers the family, then it is accepted.
-R5-b: Given family members `0` (just below the lower limit), when the volunteer registers the family, then it is refused with a clear message.
-R5-c: Given family members `20` (at the upper limit), when the volunteer registers the family, then it is accepted.
-R5-d: Given family members `21` (just above the upper limit), when the volunteer registers the family, then it is refused with a clear message.
-R5-e: Given family members `4.5` (not a whole number), when the volunteer registers the family, then it is refused with a clear message.
-R6-a: Given monthly income `24000` (a whole number), when the volunteer registers the family, then it is accepted.
-R6-b: Given monthly income `-1` (negative) or `24000.5` (not a whole number), when the volunteer registers the family, then it is refused with a clear message.
-R7-a: Given a family with CNIC `42101-1234567-1` is already registered, when the volunteer tries to register another family with CNIC `42101-1234567-1`, then it is refused with a clear message.
-R8-a: Given monthly income `31996` and `4` members (Rs 7,999 per person, just below Rs 8,000), when the family is registered, then status is **eligible**.
-R8-b: Given monthly income `32000` and `4` members (Rs 8,000 per person, at the Rs 8,000 limit), when the family is registered, then status is **eligible**.
-R8-c: Given monthly income `32004` and `4` members (Rs 8,001 per person, just above Rs 8,000), when the family is registered, then status is **review**.
-R8-d: Given monthly income `47996` and `4` members (Rs 11,999 per person, just below Rs 12,000), when the family is registered, then status is **review**.
-R8-e: Given monthly income `48000` and `4` members (Rs 12,000 per person, at the Rs 12,000 limit), when the family is registered, then status is **review**.
-R8-f: Given monthly income `48004` and `4` members (Rs 12,001 per person, just above Rs 12,000), when the family is registered, then status is **not eligible**.
-R9-a: Given a family is registered with CNIC `42101-1234567-1`, when the family is shown on screen, then the displayed CNIC is `42101-*******-1`.
-R10-a: Given 2 families are already registered, when a volunteer submits a new family with an invalid phone `0300123`, then the registration is refused, a clear error message is shown, and the saved family count remains 2.
+R1-a: Given an empty or whitespace-only name "" or "   ", when registering a family, then it is refused with an error and nothing is saved.
+R2-a: Given a valid CNIC "42101-1234567-1" and valid details, when registering a family, then it succeeds.
+R2-b: Given a CNIC without dashes "4210112345671" or wrong digit count "4210-1234567-1", when registering, then it is refused and nothing is saved.
+R3-a: Given a 10-digit phone "0300123456", when registering, then it is refused and nothing is saved.
+R3-b: Given an 11-digit phone not starting with 03 "02131234567", when registering, then it is refused and nothing is saved.
+R4-a: Given an unknown area "Gulshan", when registering, then it is refused and nothing is saved.
+R5-a: Given members is 0 (just below lower limit), when registering, then it is refused and nothing is saved.
+R5-b: Given members is 1 (at lower limit) and 2 (just above lower limit), when registering with valid details, then both succeed.
+R5-c: Given members is 19 (just below upper limit) and 20 (at upper limit), when registering with valid details, then both succeed.
+R5-d: Given members is 21 (just above upper limit) or 2.5 (not a whole number), when registering, then it is refused and nothing is saved.
+R6-a: Given income is -1 (just below minimum) or 15000.50 (not a whole number), when registering, then it is refused and nothing is saved.
+R6-b: Given income is 0 (at minimum) with 4 members, when registering, then it succeeds and status is eligible.
+R7-a: Given CNIC "42101-1111111-1" is already registered, when registering another family with "42101-1111111-1", then it is refused and the existing family stays unchanged.
+R8-a: Given 5 members and income 39,995 (Rs 7,999 per person, just below limit), when registered, then status is eligible.
+R8-b: Given 5 members and income 40,000 (Rs 8,000 per person, at eligible limit), when registered, then status is eligible.
+R8-c: Given 3 members and income 24,001 (Rs 8,000.33 per person, just above eligible limit), when registered, then status is review.
+R8-d: Given 5 members and income 59,995 (Rs 11,999 per person, just below review limit), when registered, then status is review.
+R8-e: Given 5 members and income 60,000 (Rs 12,000 per person, at review limit), when registered, then status is review.
+R8-f: Given 3 members and income 36,001 (Rs 12,000.33 per person, just above review limit), when registered, then status is not eligible.
+R9-a: Given CNIC "42101-1234567-1", when masked for display, then it appears as "42101-*******-1".
+R10-a: Given a desk that already has 1 family saved, when a second registration fails validation, then the desk still contains only the first family.
 
 ## 5. Edge cases
-Leading or trailing spaces around inputs (such as head name, CNIC, or phone).
-Phone number containing dashes or spaces (for example `0300-1234567`).
-Non-numeric characters in CNIC, phone, members, or income.
-Income divided by members resulting in a fraction (for example `24001 / 3 = 8000.33...`).
-Monthly income of `0` rupees.
+Income of 0 rupees (unemployed family) divided by any valid member count equals 0, which is at or below Rs 8,000 and must be accepted as eligible.
+Per-person income with decimals like 24,001 divided by 3 (8,000.33) is strictly more than Rs 8,000, so it must be marked review without rounding down.
+Leading or trailing spaces on the head of family name are trimmed, whereas spaces inside or around CNIC and phone are rejected.
+Looking up a CNIC that has not been registered returns no family record.
 
 ## 6. Not included
-Deleting or editing registered families
-SMS or WhatsApp messages
-Printing
+Editing or deleting registered families.
+Supervisor approval workflow to change a review family to eligible.
+Issuing ration packages or managing stock.
 
 ## 7. Questions and client answers
 | Question | Client's answer |
 |---|---|
-| Can a family's monthly income be Rs 0, or must it be at least Rs 1? | Yes, 0 is allowed (a family with no income gets 0 per person and is eligible). Negative income is refused.|
-| If income divided by members is not a whole number (for example Rs 24,001 / 3 = Rs 8,000.33), do we compare the exact amount or round it? | Compare the exact unrounded value (income / members). So 8000.33 is strictly greater than 8000 and goes to review.|
-| For a **review** family ("a supervisor must check; no ration yet"), how does a supervisor later mark them as **eligible** or **not eligible** if editing families is not included in this version? | Changing a "review" family to "eligible" is NOT in this version (editing families is out of scope in the brief). They stay "review" and cannot receive ration.|
-| Should leading/trailing spaces in text inputs (like name or CNIC) be trimmed automatically, or rejected as invalid? | Trim leading/trailing spaces on name. For cnic and phone, reject if they do not match the exact format (00000-0000000-0 and 03XXXXXXXXX).|
-| Are there any length or character restrictions for the head of family's name (for example, minimum length or disallowing digits)? | Any non-empty string after trimming is valid (no special min/max length).|
+| Can a family's monthly income be Rs 0, or must it be at least Rs 1? | Yes, 0 is allowed and counts as eligible. Negative numbers are refused.|
+| If income divided by members is not a whole number (for example Rs 24,001 / 3 = Rs 8,000.33), do we compare the exact amount or round it? | Compare the exact unrounded value; anything strictly above 8,000 goes to review.|
+| For a **review** family ("a supervisor must check; no ration yet"), how does a supervisor later mark them as **eligible** or **not eligible** if editing families is not included in this version? | No, editing families is not included in this version; review families stay blocked from ration.|
+| Should leading/trailing spaces in text inputs (like name or CNIC) be trimmed automatically, or rejected as invalid? | Trim spaces on the head of family name, but reject spaces in CNIC or phone.|
+| Are there any length or character restrictions for the head of family's name (for example, minimum length or disallowing digits)? | Any non-empty name after trimming is valid.|
 
 ## 8. Change log
 v1 (2026-12-14): first version
