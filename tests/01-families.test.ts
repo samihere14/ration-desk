@@ -173,7 +173,84 @@ describe("01 Families", () => {
     if (res.ok) expect(res.status).toBe("eligible");
   });
 
+  it("R7-a: duplicate CNIC is refused and existing family stays unchanged", () => {
+    const desk = createRationDesk();
+    const first = validFamily({ name: "Tariq Mahmood", cnic: "42101-1111111-1" });
+    expect(desk.registerFamily(first).ok).toBe(true);
+    const snapshotBefore = desk.getData();
+
+    const duplicate = validFamily({
+      name: "Bilal Ahmed",
+      cnic: "42101-1111111-1",
+      phone: "03009876543",
+      area: "Korangi",
+      members: 3,
+      income: 15000,
+    });
+    const res = desk.registerFamily(duplicate);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.length).toBeGreaterThan(0);
+    expect(desk.getFamily("42101-1111111-1")?.name).toBe("Tariq Mahmood");
+    expect(desk.getData()).toEqual(snapshotBefore);
+  });
+
+  it("R8-a: 5 members and income 39995 (Rs 7,999 per person, just below limit) is eligible", () => {
+    const desk = createRationDesk();
+    const res = desk.registerFamily(validFamily({ members: 5, income: 39995 }));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.status).toBe("eligible");
+  });
+
+  it("R8-b: 5 members and income 40000 (Rs 8,000 per person, at limit) is eligible", () => {
+    const desk = createRationDesk();
+    const res = desk.registerFamily(validFamily({ members: 5, income: 40000 }));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.status).toBe("eligible");
+  });
+
+  it("R8-c: 3 members and income 24001 (Rs 8,000.33 per person, just above limit) is review", () => {
+    const desk = createRationDesk();
+    const res = desk.registerFamily(validFamily({ members: 3, income: 24001 }));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.status).toBe("review");
+  });
+
+  it("R8-d: 5 members and income 59995 (Rs 11,999 per person, just below review limit) is review", () => {
+    const desk = createRationDesk();
+    const res = desk.registerFamily(validFamily({ members: 5, income: 59995 }));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.status).toBe("review");
+  });
+
+  it("R8-e: 5 members and income 60000 (Rs 12,000 per person, at review limit) is review", () => {
+    const desk = createRationDesk();
+    const res = desk.registerFamily(validFamily({ members: 5, income: 60000 }));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.status).toBe("review");
+  });
+
+  it("R8-f: 3 members and income 36001 (Rs 12,000.33 per person, just above review limit) is not_eligible", () => {
+    const desk = createRationDesk();
+    const res = desk.registerFamily(validFamily({ members: 3, income: 36001 }));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.status).toBe("not_eligible");
+  });
+
   it("R9-a: maskCnic masks middle 7 digits", () => {
     expect(maskCnic("42101-1234567-1")).toBe("42101-*******-1");
+  });
+
+  it("R10-a: refused registration leaves desk data unchanged", () => {
+    const desk = createRationDesk();
+    const first = validFamily({ cnic: "42101-1111111-1" });
+    expect(desk.registerFamily(first).ok).toBe(true);
+    const snapshotBefore = desk.getData();
+
+    const invalidSecond = validFamily({ cnic: "42101-2222222-2", phone: "0300123" });
+    const res = desk.registerFamily(invalidSecond);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.length).toBeGreaterThan(0);
+    expect(desk.getFamily("42101-2222222-2")).toBeUndefined();
+    expect(desk.getData()).toEqual(snapshotBefore);
   });
 });
