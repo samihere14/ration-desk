@@ -182,6 +182,16 @@ function getNextSlipNumber(distributions: DistributionRecord[]): number {
   return max + 1;
 }
 
+function createEmptyByArea(): Record<Area, number> {
+  return {
+    "Naya Nazimabad": 0,
+    Orangi: 0,
+    Korangi: 0,
+    Lyari: 0,
+    Malir: 0,
+  };
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -260,8 +270,27 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
       return { ok: true, slip, package: { ...pkg } };
     },
-    getMonthlyReport(): MonthlyReport {
-      throw new Error("Not built yet");
+    getMonthlyReport(month: string): MonthlyReport {
+      const byArea = createEmptyByArea();
+      const stockUsed = createEmptyStock();
+      const monthly = distributions.filter((d) => d.date.startsWith(month));
+
+      for (const dist of monthly) {
+        const family = families.find((f) => f.cnic === dist.cnic);
+        if (family && AREAS.includes(family.area as Area)) {
+          byArea[family.area as Area] += 1;
+        }
+        for (const item of ITEMS) {
+          stockUsed[item] += dist.package[item];
+        }
+      }
+
+      return {
+        familiesServed: monthly.length,
+        byArea,
+        stockUsed,
+        notServed: [],
+      };
     },
     getData(): DeskData {
       return {
