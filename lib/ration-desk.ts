@@ -96,12 +96,49 @@ function readSavedFamilies(saved?: DeskData): Family[] {
   return [];
 }
 
+const SMALL_PACKAGE: Record<Item, number> = {
+  flour: 10,
+  rice: 5,
+  sugar: 2,
+  oil: 2,
+  daal: 2,
+};
+
+const LARGE_PACKAGE: Record<Item, number> = {
+  flour: 20,
+  rice: 10,
+  sugar: 4,
+  oil: 4,
+  daal: 4,
+};
+
+function createEmptyStock(): Record<Item, number> {
+  return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+}
+
+function readSavedStock(saved?: DeskData): Record<Item, number> {
+  const stock = createEmptyStock();
+  if (saved && typeof saved === "object" && "stock" in saved) {
+    const raw = (saved as { stock?: unknown }).stock;
+    if (raw && typeof raw === "object") {
+      for (const item of ITEMS) {
+        const val = (raw as Record<string, unknown>)[item];
+        if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+          stock[item] = val;
+        }
+      }
+    }
+  }
+  return stock;
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = readSavedFamilies(saved);
+  const stock: Record<Item, number> = readSavedStock(saved);
 
   return {
     registerFamily(input: FamilyInput): Result<{ status: Status }> {
@@ -120,14 +157,21 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       const found = families.find((f) => f.cnic === cnic);
       return found ? { ...found } : undefined;
     },
-    addStock(): Result {
-      throw new Error("Not built yet");
+    addStock(item: string, quantity: number): Result {
+      if (!ITEMS.includes(item as Item)) {
+        return { ok: false, error: "Item must be one of: flour, rice, sugar, oil, daal" };
+      }
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return { ok: false, error: "Quantity must be a whole number above 0" };
+      }
+      stock[item as Item] += quantity;
+      return { ok: true };
     },
     getStock(): Record<Item, number> {
-      throw new Error("Not built yet");
+      return { ...stock };
     },
     getLowStockItems(): Item[] {
-      throw new Error("Not built yet");
+      return ITEMS.filter((item) => stock[item] < 2 * LARGE_PACKAGE[item]);
     },
     distribute(): Result<{ slip: string; package: Record<Item, number> }> {
       throw new Error("Not built yet");
@@ -136,7 +180,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       throw new Error("Not built yet");
     },
     getData(): DeskData {
-      return { families: families.map((f) => ({ ...f })) };
+      return {
+        families: families.map((f) => ({ ...f })),
+        stock: { ...stock },
+      };
     },
   };
 }
