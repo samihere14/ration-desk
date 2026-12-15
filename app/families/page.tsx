@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Navbar } from "../../components/ui/Navbar";
 import {
   AREAS,
   createRationDesk,
@@ -13,14 +13,6 @@ import {
 
 const STORAGE_KEY = "ration-desk-data";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Home" },
-  { href: "/families", label: "Families" },
-  { href: "/stock", label: "Stock" },
-  { href: "/distribution", label: "Distribution" },
-  { href: "/report", label: "Report" },
-];
-
 function formatStatus(status: Status): string {
   if (status === "not_eligible") return "not eligible";
   return status;
@@ -29,7 +21,7 @@ function formatStatus(status: Status): string {
 function statusBadgeClass(status: Status): string {
   if (status === "eligible") return "badge badge-green";
   if (status === "review") return "badge badge-amber";
-  return "badge badge-red";
+  return "badge badge-rose";
 }
 
 function readFamilies(data: DeskData): Family[] {
@@ -106,46 +98,62 @@ export default function FamiliesPage() {
 
   return (
     <>
-      <header className="top-navbar">
-        <div className="navbar-inner">
-          <Link href="/" className="brand-badge">
-            <span className="brand-mark" aria-hidden="true">
-              RD
-            </span>
-            <span>Ration Desk</span>
-            <span className="brand-tag">Karachi Welfare</span>
-          </Link>
-          <nav aria-label="Main navigation" className="nav-links">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`nav-link${item.href === "/families" ? " nav-link-active" : ""}`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </header>
+      <Navbar activeHref="/families" />
 
       <main className="page-container">
-        <div className="page-header">
-          <h1 className="page-title">Families</h1>
-          <p className="page-subtitle">
-            Register households and review eligibility status with masked CNIC privacy.
-          </p>
+        <div className="page-header page-header-row">
+          <div>
+            <h1 className="page-title">Families</h1>
+            <p className="page-subtitle">
+              Register households and review eligibility status with masked CNIC privacy.
+            </p>
+          </div>
+          <div className="status-chip tabular-nums">
+            <span className="status-dot" aria-hidden="true" />
+            <span>{families.length} registered</span>
+          </div>
         </div>
 
         {error && (
           <div role="alert" className="alert alert-error">
-            {error}
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{error}</span>
           </div>
         )}
 
         {statusMessage && (
           <div role="status" className="alert alert-success">
-            {statusMessage}
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+            <span>{statusMessage}</span>
           </div>
         )}
 
@@ -175,7 +183,7 @@ export default function FamiliesPage() {
                 value={cnic}
                 onChange={(e) => setCnic(e.target.value)}
                 placeholder="42101-1234567-1"
-                className="form-input"
+                className="form-input mono-text"
               />
             </label>
 
@@ -186,7 +194,7 @@ export default function FamiliesPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="03001234567"
-                className="form-input"
+                className="form-input mono-text"
               />
             </label>
 
@@ -235,12 +243,13 @@ export default function FamiliesPage() {
           </form>
         </section>
 
-        <section className="card">
-          <div className="card-header">
+        <section className="table-card">
+          <div className="table-card-header">
             <div>
               <h2 className="card-title">Registered Families</h2>
-              <p className="card-subtitle">{families.length} household(s) on record</p>
+              <p className="card-subtitle">All households verified at this desk</p>
             </div>
+            <span className="badge badge-neutral tabular-nums">{families.length} total</span>
           </div>
           <div className="table-wrap">
             <table className="data-table">
@@ -257,7 +266,27 @@ export default function FamiliesPage() {
                 {families.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="table-empty">
-                      No families registered yet.
+                      <div className="empty-state">
+                        <span className="empty-state-icon" aria-hidden="true">
+                          <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <line x1="19" y1="8" x2="19" y2="14" />
+                            <line x1="22" y1="11" x2="16" y2="11" />
+                          </svg>
+                        </span>
+                        <span>No families registered yet.</span>
+                      </div>
                     </td>
                   </tr>
                 ) : (

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Navbar } from "../../components/ui/Navbar";
 import {
   ITEMS,
   createRationDesk,
@@ -10,14 +10,7 @@ import {
 } from "../../lib/ration-desk";
 
 const STORAGE_KEY = "ration-desk-data";
-
-const NAV_ITEMS = [
-  { href: "/", label: "Home" },
-  { href: "/families", label: "Families" },
-  { href: "/stock", label: "Stock" },
-  { href: "/distribution", label: "Distribution" },
-  { href: "/report", label: "Report" },
-];
+const LOW_STOCK_THRESHOLD = 20;
 
 const ITEM_UNITS: Record<Item, string> = {
   flour: "kg",
@@ -35,6 +28,11 @@ function loadSavedData(): DeskData | undefined {
   } catch {
     return undefined;
   }
+}
+
+function getStockBarPercent(quantity: number): number {
+  if (!Number.isFinite(quantity) || quantity <= 0) return 0;
+  return Math.min((quantity / LOW_STOCK_THRESHOLD) * 100, 100);
 }
 
 export default function StockPage() {
@@ -87,61 +85,99 @@ export default function StockPage() {
 
   return (
     <>
-      <header className="top-navbar">
-        <div className="navbar-inner">
-          <Link href="/" className="brand-badge">
-            <span className="brand-mark" aria-hidden="true">
-              RD
-            </span>
-            <span>Ration Desk</span>
-            <span className="brand-tag">Karachi Welfare</span>
-          </Link>
-          <nav aria-label="Main navigation" className="nav-links">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`nav-link${item.href === "/stock" ? " nav-link-active" : ""}`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </header>
+      <Navbar activeHref="/stock" />
 
       <main className="page-container">
-        <div className="page-header">
-          <h1 className="page-title">Stock</h1>
-          <p className="page-subtitle">
-            Monitor staple inventory levels and restock items before they run low.
-          </p>
+        <div className="page-header page-header-row">
+          <div>
+            <h1 className="page-title">Stock</h1>
+            <p className="page-subtitle">
+              Monitor staple inventory levels and restock items before they run low.
+            </p>
+          </div>
+          <div className="status-chip tabular-nums">
+            <span
+              className={`status-dot${lowItems.length > 0 ? " status-dot-amber" : ""}`}
+              aria-hidden="true"
+            />
+            <span>{lowItems.length > 0 ? `${lowItems.length} low alert(s)` : "All healthy"}</span>
+          </div>
         </div>
 
         {lowItems.length > 0 && (
           <div role="alert" className="alert alert-warning">
-            <strong>Low stock warning:</strong> {lowItems.join(", ")}
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span>
+              <strong>Low stock warning:</strong> {lowItems.join(", ")}
+            </span>
           </div>
         )}
 
         {error && (
           <div role="alert" className="alert alert-error">
-            {error}
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{error}</span>
           </div>
         )}
 
         {statusMessage && (
           <div role="status" className="alert alert-success">
-            {statusMessage}
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+            <span>{statusMessage}</span>
           </div>
         )}
 
-        <section className="card">
-          <div className="card-header">
+        <section className="table-card">
+          <div className="table-card-header">
             <div>
               <h2 className="card-title">Current Stock</h2>
-              <p className="card-subtitle">Items at or below 20 units are flagged as Low</p>
+              <p className="card-subtitle">Items at or below {LOW_STOCK_THRESHOLD} units are flagged</p>
             </div>
+            <span className="badge badge-neutral tabular-nums">{ITEMS.length} items</span>
           </div>
           <div className="table-wrap">
             <table className="data-table">
@@ -156,14 +192,28 @@ export default function StockPage() {
               <tbody>
                 {ITEMS.map((item) => {
                   const isLow = lowItems.includes(item);
+                  const qty = stock[item];
+                  const barPct = getStockBarPercent(qty);
                   return (
                     <tr key={item}>
                       <td style={{ textTransform: "capitalize", fontWeight: 500 }}>{item}</td>
                       <td>{ITEM_UNITS[item]}</td>
-                      <td className="mono-text">{stock[item]}</td>
                       <td>
-                        <span className={`badge ${isLow ? "badge-amber" : "badge-green"}`}>
-                          {isLow ? "Low" : "OK"}
+                        <div className="stock-qty-cell">
+                          <span className="mono-text" style={{ minWidth: "36px" }}>
+                            {qty}
+                          </span>
+                          <div className="stock-bar-track" aria-hidden="true">
+                            <div
+                              className={`stock-bar-fill ${isLow ? "stock-bar-low" : "stock-bar-ok"}`}
+                              style={{ width: `${barPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`badge ${isLow ? "badge-rose" : "badge-emerald"}`}>
+                          {isLow ? "Low Stock" : "In Stock"}
                         </span>
                       </td>
                     </tr>

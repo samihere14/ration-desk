@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Navbar } from "../../components/ui/Navbar";
 import {
   createRationDesk,
   maskCnic,
@@ -11,14 +11,6 @@ import {
 } from "../../lib/ration-desk";
 
 const STORAGE_KEY = "ration-desk-data";
-
-const NAV_ITEMS = [
-  { href: "/", label: "Home" },
-  { href: "/families", label: "Families" },
-  { href: "/stock", label: "Stock" },
-  { href: "/distribution", label: "Distribution" },
-  { href: "/report", label: "Report" },
-];
 
 type SavedDistribution = {
   cnic: string;
@@ -114,51 +106,77 @@ export default function DistributionPage() {
 
   return (
     <>
-      <header className="top-navbar">
-        <div className="navbar-inner">
-          <Link href="/" className="brand-badge">
-            <span className="brand-mark" aria-hidden="true">
-              RD
-            </span>
-            <span>Ration Desk</span>
-            <span className="brand-tag">Karachi Welfare</span>
-          </Link>
-          <nav aria-label="Main navigation" className="nav-links">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`nav-link${item.href === "/distribution" ? " nav-link-active" : ""}`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </header>
+      <Navbar activeHref="/distribution" />
 
       <main className="page-container">
-        <div className="page-header">
-          <h1 className="page-title">Distribution</h1>
-          <p className="page-subtitle">
-            Issue monthly ration packages and generate verified distribution slips.
-          </p>
+        <div className="page-header page-header-row">
+          <div>
+            <h1 className="page-title">Distribution</h1>
+            <p className="page-subtitle">
+              Issue monthly ration packages and generate verified distribution slips.
+            </p>
+          </div>
+          <div className="status-chip tabular-nums">
+            <span className="status-dot" aria-hidden="true" />
+            <span>{distributions.length} issued</span>
+          </div>
         </div>
 
         {error && (
           <div role="alert" className="alert alert-error">
-            {error}
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{error}</span>
           </div>
         )}
 
         {receipt && (
-          <div role="status" className="alert alert-success">
-            <strong>Ration Issued</strong>{" "}
-            <span className="slip-pill" style={{ margin: "0 6px" }}>
-              {receipt.slip}
-            </span>
-            | CNIC: <span className="mono-text">{receipt.maskedCnic}</span> |{" "}
-            {formatPackage(receipt.pkg)}
+          <div role="status" className="receipt-ticket">
+            <div className="receipt-ticket-header">
+              <span className="receipt-ticket-title">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+                <span>Ration Issued</span>
+              </span>
+              <span className="slip-pill">{receipt.slip}</span>
+            </div>
+            <hr className="receipt-ticket-divider" />
+            <div className="receipt-ticket-rows">
+              <div className="receipt-ticket-row">
+                <span className="receipt-ticket-label">Masked CNIC</span>
+                <span className="receipt-ticket-value mono-text">{receipt.maskedCnic}</span>
+              </div>
+              <div className="receipt-ticket-row">
+                <span className="receipt-ticket-label">Package Issued</span>
+                <span className="receipt-ticket-value">{formatPackage(receipt.pkg)}</span>
+              </div>
+            </div>
           </div>
         )}
 
@@ -197,7 +215,7 @@ export default function DistributionPage() {
                 value={cnic}
                 onChange={(e) => setCnic(e.target.value)}
                 placeholder="42101-1234567-1"
-                className="form-input"
+                className="form-input mono-text"
               />
             </label>
 
@@ -207,7 +225,7 @@ export default function DistributionPage() {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="form-input"
+                className="form-input mono-text"
               />
             </label>
 
@@ -219,12 +237,13 @@ export default function DistributionPage() {
           </form>
         </section>
 
-        <section className="card">
-          <div className="card-header">
+        <section className="table-card">
+          <div className="table-card-header">
             <div>
               <h2 className="card-title">Recent Distributions</h2>
-              <p className="card-subtitle">{distributions.length} slip(s) issued</p>
+              <p className="card-subtitle">Verified ration slips issued at this desk</p>
             </div>
+            <span className="badge badge-neutral tabular-nums">{distributions.length} total</span>
           </div>
           <div className="table-wrap">
             <table className="data-table">
@@ -240,7 +259,27 @@ export default function DistributionPage() {
                 {distributions.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="table-empty">
-                      No distributions recorded yet.
+                      <div className="empty-state">
+                        <span className="empty-state-icon" aria-hidden="true">
+                          <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <path d="M14 2v6h6" />
+                            <path d="M16 13H8" />
+                            <path d="M16 17H8" />
+                          </svg>
+                        </span>
+                        <span>No distributions recorded yet.</span>
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -250,7 +289,7 @@ export default function DistributionPage() {
                         <span className="slip-pill">{dist.slip}</span>
                       </td>
                       <td className="mono-text">{maskCnic(dist.cnic)}</td>
-                      <td>{dist.date}</td>
+                      <td className="mono-text">{dist.date}</td>
                       <td>{formatPackage(dist.package)}</td>
                     </tr>
                   ))
