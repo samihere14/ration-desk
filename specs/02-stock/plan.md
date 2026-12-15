@@ -1,28 +1,30 @@
-# Plan: Stock
+# Plan: Distribution Day
 
-- Spec: specs/02-stock/spec.md
+- Spec: specs/03-distribution/spec.md
 
 > A plan says HOW. Do not add new rules here. If a rule is missing, add it to the spec first.
 
 ## 1. Approach
-Keep all stock validation, initial zero balances, low-stock threshold checks, and package constants in pure TypeScript inside `lib/ration-desk.ts`, isolated inside each `createRationDesk()` instance and persisted alongside `families` in `getData()`. Build the Stock screen in `app/stock/page.tsx` to display all 5 item balances with units, highlight low-stock warnings, allow adding stock, and persist data in `localStorage`. Write failing Vitest tests first before implementing code.
+Implement `distribute(cnic, date)` inside `lib/ration-desk.ts` as pure TypeScript business logic with strict pre-checks (date format, registered CNIC, `eligible` status, no prior distribution in the same `YYYY-MM` month, and full stock availability for the family's Small or Large package) before mutating `stock` or appending a distribution record with a sequential slip number (`SLIP-0001`, etc.). Persist `distributions` inside `getData()` and restore them in `createRationDesk(saved)`. Build `/distribution` in `app/distribution/page.tsx` with `localStorage` persistence.
 
 ## 2. Files
 | File | New or changed | What it does |
 |---|---|---|
-| lib/ration-desk.ts | changed | Package constants, `addStock`, `getStock`, `getLowStockItems`, and `stock` persistence in `createRationDesk` / `getData` |
-| tests/02-stock.test.ts | new | Vitest tests for R11 to R15 |
-| app/stock/page.tsx | new | Stock balances, low-stock warning banner, add-stock form, `localStorage` persistence |
+| lib/ration-desk.ts | changed | `distribute(cnic, date)`, slip counter, and `distributions` persistence in `createRationDesk` / `getData` |
+| tests/03-distribution.test.ts | new | Vitest tests for R16 to R21 |
+| app/distribution/page.tsx | new | Distribution form (CNIC, date), slip confirmation banner, error messages, recent slips table |
 
 ## 3. Data
 ```json
 {
   "families": [],
-  "stock": {
-    "flour": 50,
-    "rice": 25,
-    "sugar": 10,
-    "oil": 10,
-    "daal": 10
-  }
+  "stock": { "flour": 40, "rice": 25, "sugar": 8, "oil": 8, "daal": 8 },
+  "distributions": [
+    {
+      "slip": "SLIP-0001",
+      "cnic": "42101-1234567-1",
+      "date": "2026-12-14",
+      "package": { "flour": 10, "rice": 5, "sugar": 2, "oil": 2, "daal": 2 }
+    }
+  ]
 }
