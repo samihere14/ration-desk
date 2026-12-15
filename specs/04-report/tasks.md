@@ -8,4 +8,4 @@
 - [x] 2 (R22, R23, R24): Implement `getMonthlyReport(month)` counting `familiesServed`, `byArea` (all 5 areas), and `stockUsed` (all 5 items) | Files: lib/ration-desk.ts | Done when: tests `R22-a` through `R24-b` pass
 - [x] 3 (R25, R26): Implement `notServed` eligible family filtering in `getMonthlyReport(month)` and export `formatMonthlyReportCsv()` helper | Files: lib/ration-desk.ts | Done when: all 8 tests in `tests/04-report.test.ts` and all Feature 1–3 tests pass
 - [x] 4 (R22–R26): Build `/report` page with month picker, area breakdown, stock usage, masked unserved eligible families list, Download CSV button, top nav menu, and `localStorage` persistence | Files: app/report/page.tsx | Done when: manual check on `localhost:3000/report` works and downloads CSV
-- [ ] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green
+- [x] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green

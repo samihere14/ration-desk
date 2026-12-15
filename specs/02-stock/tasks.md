@@ -1,6 +1,3 @@
-2. **`specs/03-distribution/tasks.md` mein yeh paste karein:**
-
-```markdown
 # Tasks: Distribution Day
 
 - Plan: specs/03-distribution/plan.md
