@@ -26,6 +26,12 @@ function formatStatus(status: Status): string {
   return status;
 }
 
+function statusBadgeClass(status: Status): string {
+  if (status === "eligible") return "badge badge-green";
+  if (status === "review") return "badge badge-amber";
+  return "badge badge-red";
+}
+
 function readFamilies(data: DeskData): Family[] {
   if (data && typeof data === "object" && "families" in data) {
     const raw = (data as { families?: unknown }).families;
@@ -99,198 +105,181 @@ export default function FamiliesPage() {
   }
 
   return (
-    <main>
-      <nav
-        aria-label="Main navigation"
-        style={{
-          display: "flex",
-          gap: "16px",
-          paddingBottom: "12px",
-          marginBottom: "24px",
-          borderBottom: "1px solid #d1d5db",
-        }}
-      >
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            style={{
-              textDecoration: "none",
-              color: item.href === "/families" ? "#111827" : "#4b5563",
-              fontWeight: item.href === "/families" ? 700 : 400,
-            }}
-          >
-            {item.label}
+    <>
+      <header className="top-navbar">
+        <div className="navbar-inner">
+          <Link href="/" className="brand-badge">
+            <span className="brand-mark" aria-hidden="true">
+              RD
+            </span>
+            <span>Ration Desk</span>
+            <span className="brand-tag">Karachi Welfare</span>
           </Link>
-        ))}
-      </nav>
-
-      <h1>Families</h1>
-
-      {error && (
-        <div
-          role="alert"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            border: "1px solid #dc2626",
-            backgroundColor: "#fef2f2",
-            color: "#991b1b",
-            borderRadius: "4px",
-          }}
-        >
-          {error}
+          <nav aria-label="Main navigation" className="nav-links">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`nav-link${item.href === "/families" ? " nav-link-active" : ""}`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </div>
-      )}
+      </header>
 
-      {statusMessage && (
-        <div
-          role="status"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            border: "1px solid #16a34a",
-            backgroundColor: "#f0fdf4",
-            color: "#166534",
-            borderRadius: "4px",
-          }}
-        >
-          {statusMessage}
+      <main className="page-container">
+        <div className="page-header">
+          <h1 className="page-title">Families</h1>
+          <p className="page-subtitle">
+            Register households and review eligibility status with masked CNIC privacy.
+          </p>
         </div>
-      )}
 
-      <section style={{ marginBottom: "32px" }}>
-        <h2>Register a Family</h2>
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          style={{
-            display: "grid",
-            gap: "12px",
-            maxWidth: "420px",
-          }}
-        >
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>Head of family name</span>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Tariq Mahmood"
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            />
-          </label>
+        {error && (
+          <div role="alert" className="alert alert-error">
+            {error}
+          </div>
+        )}
 
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>CNIC</span>
-            <input
-              type="text"
-              value={cnic}
-              onChange={(e) => setCnic(e.target.value)}
-              placeholder="42101-1234567-1"
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            />
-          </label>
+        {statusMessage && (
+          <div role="status" className="alert alert-success">
+            {statusMessage}
+          </div>
+        )}
 
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>Phone</span>
-            <input
-              type="text"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="03001234567"
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            />
-          </label>
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Register a Family</h2>
+              <p className="card-subtitle">Enter household details to compute eligibility.</p>
+            </div>
+          </div>
+          <form onSubmit={handleSubmit} noValidate className="form-grid">
+            <label className="form-field">
+              <span className="form-label">Head of family name</span>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Tariq Mahmood"
+                className="form-input"
+              />
+            </label>
 
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>Area</span>
-            <select
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            >
-              {AREAS.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label className="form-field">
+              <span className="form-label">CNIC</span>
+              <input
+                type="text"
+                value={cnic}
+                onChange={(e) => setCnic(e.target.value)}
+                placeholder="42101-1234567-1"
+                className="form-input"
+              />
+            </label>
 
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>Family members (1 to 20)</span>
-            <input
-              type="number"
-              value={members}
-              onChange={(e) => setMembers(e.target.value)}
-              placeholder="4"
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            />
-          </label>
+            <label className="form-field">
+              <span className="form-label">Phone</span>
+              <input
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="03001234567"
+                className="form-input"
+              />
+            </label>
 
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>Monthly income (Rs)</span>
-            <input
-              type="number"
-              value={income}
-              onChange={(e) => setIncome(e.target.value)}
-              placeholder="24000"
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            />
-          </label>
+            <label className="form-field">
+              <span className="form-label">Area</span>
+              <select
+                value={area}
+                onChange={(e) => setArea(e.target.value)}
+                className="form-select"
+              >
+                {AREAS.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <button
-            type="submit"
-            style={{
-              padding: "10px 16px",
-              backgroundColor: "#1c2430",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontWeight: 600,
-              justifySelf: "start",
-            }}
-          >
-            Register Family
-          </button>
-        </form>
-      </section>
+            <label className="form-field">
+              <span className="form-label">Family members (1 to 20)</span>
+              <input
+                type="number"
+                value={members}
+                onChange={(e) => setMembers(e.target.value)}
+                placeholder="4"
+                className="form-input"
+              />
+            </label>
 
-      <section>
-        <h2>Registered Families</h2>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-          <thead>
-            <tr style={{ borderBottom: "2px solid #d1d5db" }}>
-              <th style={{ padding: "8px" }}>Name</th>
-              <th style={{ padding: "8px" }}>Masked CNIC</th>
-              <th style={{ padding: "8px" }}>Area</th>
-              <th style={{ padding: "8px" }}>Members</th>
-              <th style={{ padding: "8px" }}>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {families.length === 0 ? (
-              <tr>
-                <td colSpan={5} style={{ padding: "12px 8px", color: "#6b7280" }}>
-                  No families registered yet.
-                </td>
-              </tr>
-            ) : (
-              families.map((family) => (
-                <tr key={family.cnic} style={{ borderBottom: "1px solid #e5e7eb" }}>
-                  <td style={{ padding: "8px" }}>{family.name}</td>
-                  <td style={{ padding: "8px" }}>{maskCnic(family.cnic)}</td>
-                  <td style={{ padding: "8px" }}>{family.area}</td>
-                  <td style={{ padding: "8px" }}>{family.members}</td>
-                  <td style={{ padding: "8px" }}>{formatStatus(family.status)}</td>
+            <label className="form-field">
+              <span className="form-label">Monthly income (Rs)</span>
+              <input
+                type="number"
+                value={income}
+                onChange={(e) => setIncome(e.target.value)}
+                placeholder="24000"
+                className="form-input"
+              />
+            </label>
+
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary">
+                Register Family
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Registered Families</h2>
+              <p className="card-subtitle">{families.length} household(s) on record</p>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Masked CNIC</th>
+                  <th>Area</th>
+                  <th>Members</th>
+                  <th>Status</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </section>
-    </main>
+              </thead>
+              <tbody>
+                {families.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="table-empty">
+                      No families registered yet.
+                    </td>
+                  </tr>
+                ) : (
+                  families.map((family) => (
+                    <tr key={family.cnic}>
+                      <td style={{ fontWeight: 500 }}>{family.name}</td>
+                      <td className="mono-text">{maskCnic(family.cnic)}</td>
+                      <td>{family.area}</td>
+                      <td>{family.members}</td>
+                      <td>
+                        <span className={statusBadgeClass(family.status)}>
+                          {formatStatus(family.status)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </>
   );
 }

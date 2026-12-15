@@ -113,166 +113,153 @@ export default function DistributionPage() {
   }
 
   return (
-    <main>
-      <nav
-        aria-label="Main navigation"
-        style={{
-          display: "flex",
-          gap: "16px",
-          paddingBottom: "12px",
-          marginBottom: "24px",
-          borderBottom: "1px solid #d1d5db",
-        }}
-      >
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            style={{
-              textDecoration: "none",
-              color: item.href === "/distribution" ? "#111827" : "#4b5563",
-              fontWeight: item.href === "/distribution" ? 700 : 400,
-            }}
-          >
-            {item.label}
+    <>
+      <header className="top-navbar">
+        <div className="navbar-inner">
+          <Link href="/" className="brand-badge">
+            <span className="brand-mark" aria-hidden="true">
+              RD
+            </span>
+            <span>Ration Desk</span>
+            <span className="brand-tag">Karachi Welfare</span>
           </Link>
-        ))}
-      </nav>
-
-      <h1>Distribution</h1>
-
-      {error && (
-        <div
-          role="alert"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            border: "1px solid #dc2626",
-            backgroundColor: "#fef2f2",
-            color: "#991b1b",
-            borderRadius: "4px",
-          }}
-        >
-          {error}
-        </div>
-      )}
-
-      {receipt && (
-        <div
-          role="status"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            border: "1px solid #16a34a",
-            backgroundColor: "#f0fdf4",
-            color: "#166534",
-            borderRadius: "4px",
-          }}
-        >
-          <strong>Ration Issued — {receipt.slip}</strong> | CNIC: {receipt.maskedCnic} |{" "}
-          {formatPackage(receipt.pkg)}
-        </div>
-      )}
-
-      <section style={{ marginBottom: "32px" }}>
-        <h2>Distribute Ration</h2>
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          style={{
-            display: "grid",
-            gap: "12px",
-            maxWidth: "420px",
-          }}
-        >
-          {families.length > 0 && (
-            <label style={{ display: "grid", gap: "4px" }}>
-              <span>Quick-select registered family (optional)</span>
-              <select
-                value={families.some((f) => f.cnic === cnic) ? cnic : ""}
-                onChange={(e) => setCnic(e.target.value)}
-                style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
+          <nav aria-label="Main navigation" className="nav-links">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`nav-link${item.href === "/distribution" ? " nav-link-active" : ""}`}
               >
-                <option value="">-- Choose a family --</option>
-                {families.map((family) => (
-                  <option key={family.cnic} value={family.cnic}>
-                    {family.name} ({maskCnic(family.cnic)})
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </header>
 
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>CNIC</span>
-            <input
-              type="text"
-              value={cnic}
-              onChange={(e) => setCnic(e.target.value)}
-              placeholder="42101-1234567-1"
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            />
-          </label>
+      <main className="page-container">
+        <div className="page-header">
+          <h1 className="page-title">Distribution</h1>
+          <p className="page-subtitle">
+            Issue monthly ration packages and generate verified distribution slips.
+          </p>
+        </div>
 
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>Date</span>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            />
-          </label>
+        {error && (
+          <div role="alert" className="alert alert-error">
+            {error}
+          </div>
+        )}
 
-          <button
-            type="submit"
-            style={{
-              padding: "10px 16px",
-              backgroundColor: "#1c2430",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontWeight: 600,
-              justifySelf: "start",
-            }}
-          >
-            Distribute Ration
-          </button>
-        </form>
-      </section>
+        {receipt && (
+          <div role="status" className="alert alert-success">
+            <strong>Ration Issued</strong>{" "}
+            <span className="slip-pill" style={{ margin: "0 6px" }}>
+              {receipt.slip}
+            </span>
+            | CNIC: <span className="mono-text">{receipt.maskedCnic}</span> |{" "}
+            {formatPackage(receipt.pkg)}
+          </div>
+        )}
 
-      <section>
-        <h2>Recent Distributions</h2>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-          <thead>
-            <tr style={{ borderBottom: "2px solid #d1d5db" }}>
-              <th style={{ padding: "8px" }}>Slip #</th>
-              <th style={{ padding: "8px" }}>Masked CNIC</th>
-              <th style={{ padding: "8px" }}>Date</th>
-              <th style={{ padding: "8px" }}>Package</th>
-            </tr>
-          </thead>
-          <tbody>
-            {distributions.length === 0 ? (
-              <tr>
-                <td colSpan={4} style={{ padding: "12px 8px", color: "#6b7280" }}>
-                  No distributions recorded yet.
-                </td>
-              </tr>
-            ) : (
-              [...distributions].reverse().map((dist) => (
-                <tr key={dist.slip} style={{ borderBottom: "1px solid #e5e7eb" }}>
-                  <td style={{ padding: "8px", fontWeight: 600 }}>{dist.slip}</td>
-                  <td style={{ padding: "8px" }}>{maskCnic(dist.cnic)}</td>
-                  <td style={{ padding: "8px" }}>{dist.date}</td>
-                  <td style={{ padding: "8px" }}>{formatPackage(dist.package)}</td>
-                </tr>
-              ))
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Distribute Ration</h2>
+              <p className="card-subtitle">
+                Select a registered family or enter a CNIC to issue this month&apos;s package.
+              </p>
+            </div>
+          </div>
+          <form onSubmit={handleSubmit} noValidate className="form-grid">
+            {families.length > 0 && (
+              <label className="form-field form-field-full">
+                <span className="form-label">Quick-select registered family (optional)</span>
+                <select
+                  value={families.some((f) => f.cnic === cnic) ? cnic : ""}
+                  onChange={(e) => setCnic(e.target.value)}
+                  className="form-select"
+                >
+                  <option value="">-- Choose a family --</option>
+                  {families.map((family) => (
+                    <option key={family.cnic} value={family.cnic}>
+                      {family.name} ({maskCnic(family.cnic)})
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
-          </tbody>
-        </table>
-      </section>
-    </main>
+
+            <label className="form-field">
+              <span className="form-label">CNIC</span>
+              <input
+                type="text"
+                value={cnic}
+                onChange={(e) => setCnic(e.target.value)}
+                placeholder="42101-1234567-1"
+                className="form-input"
+              />
+            </label>
+
+            <label className="form-field">
+              <span className="form-label">Date</span>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="form-input"
+              />
+            </label>
+
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary">
+                Distribute Ration
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Recent Distributions</h2>
+              <p className="card-subtitle">{distributions.length} slip(s) issued</p>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Slip #</th>
+                  <th>Masked CNIC</th>
+                  <th>Date</th>
+                  <th>Package</th>
+                </tr>
+              </thead>
+              <tbody>
+                {distributions.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="table-empty">
+                      No distributions recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  [...distributions].reverse().map((dist) => (
+                    <tr key={dist.slip}>
+                      <td>
+                        <span className="slip-pill">{dist.slip}</span>
+                      </td>
+                      <td className="mono-text">{maskCnic(dist.cnic)}</td>
+                      <td>{dist.date}</td>
+                      <td>{formatPackage(dist.package)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </>
   );
 }
