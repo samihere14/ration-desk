@@ -132,6 +132,56 @@ function readSavedStock(saved?: DeskData): Record<Item, number> {
   return stock;
 }
 
+type DistributionRecord = {
+  cnic: string;
+  date: string;
+  month: string;
+  slip: string;
+  package: Record<Item, number>;
+};
+
+function readSavedDistributions(saved?: DeskData): DistributionRecord[] {
+  if (saved && typeof saved === "object" && "distributions" in saved) {
+    const raw = (saved as { distributions?: unknown }).distributions;
+    if (Array.isArray(raw)) {
+      return raw.map((d) => {
+        const rec = d as DistributionRecord;
+        return { ...rec, package: { ...rec.package } };
+      });
+    }
+  }
+  return [];
+}
+
+function isValidDate(date: string): boolean {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return false;
+  }
+  const [year, month, day] = date.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+function formatSlipNumber(num: number): string {
+  return `SLIP-${String(num).padStart(4, "0")}`;
+}
+
+function getNextSlipNumber(distributions: DistributionRecord[]): number {
+  let max = distributions.length;
+  for (const dist of distributions) {
+    const match = /^SLIP-(\d+)$/.exec(dist.slip);
+    if (match) {
+      const parsed = Number(match[1]);
+      if (parsed > max) max = parsed;
+    }
+  }
+  return max + 1;
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -139,6 +189,7 @@ function readSavedStock(saved?: DeskData): Record<Item, number> {
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = readSavedFamilies(saved);
   const stock: Record<Item, number> = readSavedStock(saved);
+  const distributions: DistributionRecord[] = readSavedDistributions(saved);
 
   return {
     registerFamily(input: FamilyInput): Result<{ status: Status }> {
@@ -173,8 +224,41 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     getLowStockItems(): Item[] {
       return ITEMS.filter((item) => stock[item] < 2 * LARGE_PACKAGE[item]);
     },
-    distribute(): Result<{ slip: string; package: Record<Item, number> }> {
-      throw new Error("Not built yet");
+    distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }> {
+      if (!isValidDate(date)) {
+        return { ok: false, error: "Date must be a valid YYYY-MM-DD date" };
+      }
+
+      const family = families.find((f) => f.cnic === cnic);
+      if (!family) {
+        return { ok: false, error: "Family with this CNIC is not registered" };
+      }
+
+      if (family.status !== "eligible") {
+        return { ok: false, error: "Only eligible families can receive ration" };
+      }
+
+      const month = date.slice(0, 7);
+      if (distributions.some((d) => d.cnic === cnic && d.month === month)) {
+        return { ok: false, error: "Family has already received ration for this month" };
+      }
+
+      const pkg = family.members <= 4 ? SMALL_PACKAGE : LARGE_PACKAGE;
+      for (const item of ITEMS) {
+        if (stock[item] < pkg[item]) {
+          return { ok: false, error: `Insufficient ${item} in stock` };
+        }
+      }
+
+      for (const item of ITEMS) {
+        stock[item] -= pkg[item];
+      }
+
+      const slip = formatSlipNumber(getNextSlipNumber(distributions));
+      const packageCopy = { ...pkg };
+      distributions.push({ cnic, date, month, slip, package: packageCopy });
+
+      return { ok: true, slip, package: { ...pkg } };
     },
     getMonthlyReport(): MonthlyReport {
       throw new Error("Not built yet");
@@ -183,6 +267,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return {
         families: families.map((f) => ({ ...f })),
         stock: { ...stock },
+        distributions: distributions.map((d) => ({ ...d, package: { ...d.package } })),
       };
     },
   };
