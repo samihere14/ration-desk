@@ -96,6 +96,22 @@ function readSavedFamilies(saved?: DeskData): Family[] {
   return [];
 }
 
+const SMALL_PACKAGE: Record<Item, number> = {
+  flour: 10,
+  rice: 5,
+  sugar: 2,
+  oil: 2,
+  daal: 2,
+};
+
+const LARGE_PACKAGE: Record<Item, number> = {
+  flour: 20,
+  rice: 10,
+  sugar: 4,
+  oil: 4,
+  daal: 4,
+};
+
 function createEmptyStock(): Record<Item, number> {
   return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
 }
@@ -155,7 +171,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ...stock };
     },
     getLowStockItems(): Item[] {
-      throw new Error("Not built yet");
+      return ITEMS.filter((item) => stock[item] < 2 * LARGE_PACKAGE[item]);
     },
     distribute(): Result<{ slip: string; package: Record<Item, number> }> {
       throw new Error("Not built yet");
