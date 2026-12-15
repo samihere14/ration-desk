@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Navbar } from "../../components/ui/Navbar";
 import {
   createRationDesk,
   maskCnic,
@@ -11,14 +11,6 @@ import {
 } from "../../lib/ration-desk";
 
 const STORAGE_KEY = "ration-desk-data";
-
-const NAV_ITEMS = [
-  { href: "/", label: "Home" },
-  { href: "/families", label: "Families" },
-  { href: "/stock", label: "Stock" },
-  { href: "/distribution", label: "Distribution" },
-  { href: "/report", label: "Report" },
-];
 
 type SavedDistribution = {
   cnic: string;
@@ -113,166 +105,200 @@ export default function DistributionPage() {
   }
 
   return (
-    <main>
-      <nav
-        aria-label="Main navigation"
-        style={{
-          display: "flex",
-          gap: "16px",
-          paddingBottom: "12px",
-          marginBottom: "24px",
-          borderBottom: "1px solid #d1d5db",
-        }}
-      >
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            style={{
-              textDecoration: "none",
-              color: item.href === "/distribution" ? "#111827" : "#4b5563",
-              fontWeight: item.href === "/distribution" ? 700 : 400,
-            }}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+    <>
+      <Navbar activeHref="/distribution" />
 
-      <h1>Distribution</h1>
-
-      {error && (
-        <div
-          role="alert"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            border: "1px solid #dc2626",
-            backgroundColor: "#fef2f2",
-            color: "#991b1b",
-            borderRadius: "4px",
-          }}
-        >
-          {error}
+      <main className="page-container">
+        <div className="page-header page-header-row">
+          <div>
+            <h1 className="page-title">Distribution</h1>
+            <p className="page-subtitle">
+              Issue monthly ration packages and generate verified distribution slips.
+            </p>
+          </div>
+          <div className="status-chip tabular-nums">
+            <span className="status-dot" aria-hidden="true" />
+            <span>{distributions.length} issued</span>
+          </div>
         </div>
-      )}
 
-      {receipt && (
-        <div
-          role="status"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            border: "1px solid #16a34a",
-            backgroundColor: "#f0fdf4",
-            color: "#166534",
-            borderRadius: "4px",
-          }}
-        >
-          <strong>Ration Issued — {receipt.slip}</strong> | CNIC: {receipt.maskedCnic} |{" "}
-          {formatPackage(receipt.pkg)}
-        </div>
-      )}
+        {error && (
+          <div role="alert" className="alert alert-error">
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{error}</span>
+          </div>
+        )}
 
-      <section style={{ marginBottom: "32px" }}>
-        <h2>Distribute Ration</h2>
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          style={{
-            display: "grid",
-            gap: "12px",
-            maxWidth: "420px",
-          }}
-        >
-          {families.length > 0 && (
-            <label style={{ display: "grid", gap: "4px" }}>
-              <span>Quick-select registered family (optional)</span>
-              <select
-                value={families.some((f) => f.cnic === cnic) ? cnic : ""}
-                onChange={(e) => setCnic(e.target.value)}
-                style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-              >
-                <option value="">-- Choose a family --</option>
-                {families.map((family) => (
-                  <option key={family.cnic} value={family.cnic}>
-                    {family.name} ({maskCnic(family.cnic)})
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+        {receipt && (
+          <div role="status" className="receipt-ticket">
+            <div className="receipt-ticket-header">
+              <span className="receipt-ticket-title">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+                <span>Ration Issued</span>
+              </span>
+              <span className="slip-pill">{receipt.slip}</span>
+            </div>
+            <hr className="receipt-ticket-divider" />
+            <div className="receipt-ticket-rows">
+              <div className="receipt-ticket-row">
+                <span className="receipt-ticket-label">Masked CNIC</span>
+                <span className="receipt-ticket-value mono-text">{receipt.maskedCnic}</span>
+              </div>
+              <div className="receipt-ticket-row">
+                <span className="receipt-ticket-label">Package Issued</span>
+                <span className="receipt-ticket-value">{formatPackage(receipt.pkg)}</span>
+              </div>
+            </div>
+          </div>
+        )}
 
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>CNIC</span>
-            <input
-              type="text"
-              value={cnic}
-              onChange={(e) => setCnic(e.target.value)}
-              placeholder="42101-1234567-1"
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            />
-          </label>
-
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>Date</span>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            />
-          </label>
-
-          <button
-            type="submit"
-            style={{
-              padding: "10px 16px",
-              backgroundColor: "#1c2430",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontWeight: 600,
-              justifySelf: "start",
-            }}
-          >
-            Distribute Ration
-          </button>
-        </form>
-      </section>
-
-      <section>
-        <h2>Recent Distributions</h2>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-          <thead>
-            <tr style={{ borderBottom: "2px solid #d1d5db" }}>
-              <th style={{ padding: "8px" }}>Slip #</th>
-              <th style={{ padding: "8px" }}>Masked CNIC</th>
-              <th style={{ padding: "8px" }}>Date</th>
-              <th style={{ padding: "8px" }}>Package</th>
-            </tr>
-          </thead>
-          <tbody>
-            {distributions.length === 0 ? (
-              <tr>
-                <td colSpan={4} style={{ padding: "12px 8px", color: "#6b7280" }}>
-                  No distributions recorded yet.
-                </td>
-              </tr>
-            ) : (
-              [...distributions].reverse().map((dist) => (
-                <tr key={dist.slip} style={{ borderBottom: "1px solid #e5e7eb" }}>
-                  <td style={{ padding: "8px", fontWeight: 600 }}>{dist.slip}</td>
-                  <td style={{ padding: "8px" }}>{maskCnic(dist.cnic)}</td>
-                  <td style={{ padding: "8px" }}>{dist.date}</td>
-                  <td style={{ padding: "8px" }}>{formatPackage(dist.package)}</td>
-                </tr>
-              ))
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Distribute Ration</h2>
+              <p className="card-subtitle">
+                Select a registered family or enter a CNIC to issue this month&apos;s package.
+              </p>
+            </div>
+          </div>
+          <form onSubmit={handleSubmit} noValidate className="form-grid">
+            {families.length > 0 && (
+              <label className="form-field form-field-full">
+                <span className="form-label">Quick-select registered family (optional)</span>
+                <select
+                  value={families.some((f) => f.cnic === cnic) ? cnic : ""}
+                  onChange={(e) => setCnic(e.target.value)}
+                  className="form-select"
+                >
+                  <option value="">-- Choose a family --</option>
+                  {families.map((family) => (
+                    <option key={family.cnic} value={family.cnic}>
+                      {family.name} ({maskCnic(family.cnic)})
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
-          </tbody>
-        </table>
-      </section>
-    </main>
+
+            <label className="form-field">
+              <span className="form-label">CNIC</span>
+              <input
+                type="text"
+                value={cnic}
+                onChange={(e) => setCnic(e.target.value)}
+                placeholder="42101-1234567-1"
+                className="form-input mono-text"
+              />
+            </label>
+
+            <label className="form-field">
+              <span className="form-label">Date</span>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="form-input mono-text"
+              />
+            </label>
+
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary">
+                Distribute Ration
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section className="table-card">
+          <div className="table-card-header">
+            <div>
+              <h2 className="card-title">Recent Distributions</h2>
+              <p className="card-subtitle">Verified ration slips issued at this desk</p>
+            </div>
+            <span className="badge badge-neutral tabular-nums">{distributions.length} total</span>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Slip #</th>
+                  <th>Masked CNIC</th>
+                  <th>Date</th>
+                  <th>Package</th>
+                </tr>
+              </thead>
+              <tbody>
+                {distributions.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="table-empty">
+                      <div className="empty-state">
+                        <span className="empty-state-icon" aria-hidden="true">
+                          <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <path d="M14 2v6h6" />
+                            <path d="M16 13H8" />
+                            <path d="M16 17H8" />
+                          </svg>
+                        </span>
+                        <span>No distributions recorded yet.</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  [...distributions].reverse().map((dist) => (
+                    <tr key={dist.slip}>
+                      <td>
+                        <span className="slip-pill">{dist.slip}</span>
+                      </td>
+                      <td className="mono-text">{maskCnic(dist.cnic)}</td>
+                      <td className="mono-text">{dist.date}</td>
+                      <td>{formatPackage(dist.package)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </>
   );
 }

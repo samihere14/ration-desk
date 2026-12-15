@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Navbar } from "../../components/ui/Navbar";
 import {
   ITEMS,
   createRationDesk,
@@ -10,14 +10,7 @@ import {
 } from "../../lib/ration-desk";
 
 const STORAGE_KEY = "ration-desk-data";
-
-const NAV_ITEMS = [
-  { href: "/", label: "Home" },
-  { href: "/families", label: "Families" },
-  { href: "/stock", label: "Stock" },
-  { href: "/distribution", label: "Distribution" },
-  { href: "/report", label: "Report" },
-];
+const LOW_STOCK_THRESHOLD = 20;
 
 const ITEM_UNITS: Record<Item, string> = {
   flour: "kg",
@@ -35,6 +28,11 @@ function loadSavedData(): DeskData | undefined {
   } catch {
     return undefined;
   }
+}
+
+function getStockBarPercent(quantity: number): number {
+  if (!Number.isFinite(quantity) || quantity <= 0) return 0;
+  return Math.min((quantity / LOW_STOCK_THRESHOLD) * 100, 100);
 }
 
 export default function StockPage() {
@@ -86,171 +84,188 @@ export default function StockPage() {
   }
 
   return (
-    <main>
-      <nav
-        aria-label="Main navigation"
-        style={{
-          display: "flex",
-          gap: "16px",
-          paddingBottom: "12px",
-          marginBottom: "24px",
-          borderBottom: "1px solid #d1d5db",
-        }}
-      >
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            style={{
-              textDecoration: "none",
-              color: item.href === "/stock" ? "#111827" : "#4b5563",
-              fontWeight: item.href === "/stock" ? 700 : 400,
-            }}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+    <>
+      <Navbar activeHref="/stock" />
 
-      <h1>Stock</h1>
-
-      {lowItems.length > 0 && (
-        <div
-          role="alert"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            border: "1px solid #d97706",
-            backgroundColor: "#fffbeb",
-            color: "#92400e",
-            borderRadius: "4px",
-          }}
-        >
-          <strong>Low stock warning:</strong> {lowItems.join(", ")}
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            border: "1px solid #dc2626",
-            backgroundColor: "#fef2f2",
-            color: "#991b1b",
-            borderRadius: "4px",
-          }}
-        >
-          {error}
-        </div>
-      )}
-
-      {statusMessage && (
-        <div
-          role="status"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            border: "1px solid #16a34a",
-            backgroundColor: "#f0fdf4",
-            color: "#166534",
-            borderRadius: "4px",
-          }}
-        >
-          {statusMessage}
-        </div>
-      )}
-
-      <section style={{ marginBottom: "32px" }}>
-        <h2>Current Stock</h2>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-          <thead>
-            <tr style={{ borderBottom: "2px solid #d1d5db" }}>
-              <th style={{ padding: "8px" }}>Item</th>
-              <th style={{ padding: "8px" }}>Unit</th>
-              <th style={{ padding: "8px" }}>Current Quantity</th>
-              <th style={{ padding: "8px" }}>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ITEMS.map((item) => {
-              const isLow = lowItems.includes(item);
-              return (
-                <tr key={item} style={{ borderBottom: "1px solid #e5e7eb" }}>
-                  <td style={{ padding: "8px", textTransform: "capitalize" }}>{item}</td>
-                  <td style={{ padding: "8px" }}>{ITEM_UNITS[item]}</td>
-                  <td style={{ padding: "8px" }}>{stock[item]}</td>
-                  <td
-                    style={{
-                      padding: "8px",
-                      fontWeight: 600,
-                      color: isLow ? "#b45309" : "#15803d",
-                    }}
-                  >
-                    {isLow ? "Low" : "OK"}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
-
-      <section>
-        <h2>Add Stock</h2>
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          style={{
-            display: "grid",
-            gap: "12px",
-            maxWidth: "420px",
-          }}
-        >
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>Item</span>
-            <select
-              value={selectedItem}
-              onChange={(e) => setSelectedItem(e.target.value)}
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
-            >
-              {ITEMS.map((item) => (
-                <option key={item} value={item}>
-                  {item} ({ITEM_UNITS[item]})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label style={{ display: "grid", gap: "4px" }}>
-            <span>Quantity</span>
-            <input
-              type="number"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              placeholder="50"
-              style={{ padding: "8px", border: "1px solid #9ca3af", borderRadius: "4px" }}
+      <main className="page-container">
+        <div className="page-header page-header-row">
+          <div>
+            <h1 className="page-title">Stock</h1>
+            <p className="page-subtitle">
+              Monitor staple inventory levels and restock items before they run low.
+            </p>
+          </div>
+          <div className="status-chip tabular-nums">
+            <span
+              className={`status-dot${lowItems.length > 0 ? " status-dot-amber" : ""}`}
+              aria-hidden="true"
             />
-          </label>
+            <span>{lowItems.length > 0 ? `${lowItems.length} low alert(s)` : "All healthy"}</span>
+          </div>
+        </div>
 
-          <button
-            type="submit"
-            style={{
-              padding: "10px 16px",
-              backgroundColor: "#1c2430",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontWeight: 600,
-              justifySelf: "start",
-            }}
-          >
-            Add Stock
-          </button>
-        </form>
-      </section>
-    </main>
+        {lowItems.length > 0 && (
+          <div role="alert" className="alert alert-warning">
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span>
+              <strong>Low stock warning:</strong> {lowItems.join(", ")}
+            </span>
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" className="alert alert-error">
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{error}</span>
+          </div>
+        )}
+
+        {statusMessage && (
+          <div role="status" className="alert alert-success">
+            <svg
+              className="callout-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+            <span>{statusMessage}</span>
+          </div>
+        )}
+
+        <section className="table-card">
+          <div className="table-card-header">
+            <div>
+              <h2 className="card-title">Current Stock</h2>
+              <p className="card-subtitle">Items at or below {LOW_STOCK_THRESHOLD} units are flagged</p>
+            </div>
+            <span className="badge badge-neutral tabular-nums">{ITEMS.length} items</span>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Unit</th>
+                  <th>Current Quantity</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ITEMS.map((item) => {
+                  const isLow = lowItems.includes(item);
+                  const qty = stock[item];
+                  const barPct = getStockBarPercent(qty);
+                  return (
+                    <tr key={item}>
+                      <td style={{ textTransform: "capitalize", fontWeight: 500 }}>{item}</td>
+                      <td>{ITEM_UNITS[item]}</td>
+                      <td>
+                        <div className="stock-qty-cell">
+                          <span className="mono-text" style={{ minWidth: "36px" }}>
+                            {qty}
+                          </span>
+                          <div className="stock-bar-track" aria-hidden="true">
+                            <div
+                              className={`stock-bar-fill ${isLow ? "stock-bar-low" : "stock-bar-ok"}`}
+                              style={{ width: `${barPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`badge ${isLow ? "badge-rose" : "badge-emerald"}`}>
+                          {isLow ? "Low Stock" : "In Stock"}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Add Stock</h2>
+              <p className="card-subtitle">Record incoming ration supplies by item.</p>
+            </div>
+          </div>
+          <form onSubmit={handleSubmit} noValidate className="form-grid">
+            <label className="form-field">
+              <span className="form-label">Item</span>
+              <select
+                value={selectedItem}
+                onChange={(e) => setSelectedItem(e.target.value)}
+                className="form-select"
+              >
+                {ITEMS.map((item) => (
+                  <option key={item} value={item}>
+                    {item} ({ITEM_UNITS[item]})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="form-field">
+              <span className="form-label">Quantity</span>
+              <input
+                type="number"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                placeholder="50"
+                className="form-input"
+              />
+            </label>
+
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary">
+                Add Stock
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </>
   );
 }
